@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EV Charge</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #0a0a0a;
+  --bg2: #111111;
+  --bg3: #1a1a1a;
+  --bg4: #222222;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0f0f0;
+  --text2: #888;
+  --text3: #555;
+  --green: #30d158;
+  --green-dim: rgba(48,209,88,0.12);
+  --green-border: rgba(48,209,88,0.25);
+  --red: #ff453a;
+  --red-dim: rgba(255,69,58,0.12);
+  --red-border: rgba(255,69,58,0.25);
+  --blue: #0a84ff;
+  --blue-dim: rgba(10,132,255,0.12);
+  --amber: #ffd60a;
+  --amber-dim: rgba(255,214,10,0.1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--bg); }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 0;
+}
+
+/* HEADER */
+.header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(10,10,10,0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 1rem 1.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.header-title { font-size: 15px; font-weight: 500; letter-spacing: -.01em; color: var(--text); }
+.header-sub { font-size: 12px; color: var(--text3); margin-top: 1px; font-family: 'DM Mono', monospace; }
+.conn-pill {
+  display: flex; align-items: center; gap: 7px;
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 20px; padding: 5px 12px;
+  font-size: 12px; color: var(--text2); font-family: 'DM Mono', monospace;
+}
+.conn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); transition: background .4s; }
+.conn-dot.on  { background: var(--green); box-shadow: 0 0 6px var(--green); animation: glow 2s ease-in-out infinite; }
+.conn-dot.off { background: var(--red); }
+@keyframes glow { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+/* MAIN */
+.main { max-width: 640px; margin: 0 auto; padding: 1.5rem; }
+
+/* STAGE INDICATOR */
+.stages { display: flex; gap: 4px; margin-bottom: 1.75rem; }
+.stage-pip { flex: 1; height: 2px; border-radius: 1px; background: var(--bg4); transition: background .5s; }
+.stage-pip.done   { background: var(--green); }
+.stage-pip.active { background: var(--blue); }
+
+/* STATUS HERO */
+.status-hero {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 1rem;
+  transition: border-color .4s;
+}
+.status-hero.charging { border-color: var(--green-border); }
+.status-hero.denied   { border-color: var(--red-border); }
+.hero-icon {
+  width: 52px; height: 52px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; flex-shrink: 0;
+  background: var(--bg3);
+  transition: background .4s;
+}
+.hero-icon.charging { background: var(--green-dim); }
+.hero-icon.done     { background: var(--green-dim); }
+.hero-label { font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; margin-bottom: 4px; }
+.hero-value { font-size: 18px; font-weight: 500; color: var(--text); letter-spacing: -.02em; }
+.hero-sub   { font-size: 13px; color: var(--text2); margin-top: 3px; }
+.auth-chip {
+  margin-left: auto; text-align: right; flex-shrink: 0;
+}
+.chip {
+  display: inline-block; font-size: 11px; font-family: 'DM Mono', monospace;
+  padding: 4px 10px; border-radius: 8px;
+  background: var(--bg3); color: var(--text3);
+  border: 1px solid var(--border); margin-bottom: 4px;
+}
+.chip.ok  { background: var(--green-dim); color: var(--green); border-color: var(--green-border); }
+.chip.err { background: var(--red-dim);   color: var(--red);   border-color: var(--red-border); }
+.chip.warn{ background: var(--amber-dim); color: var(--amber); border-color: rgba(255,214,10,.2); }
+.card-num { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; margin-top: 4px; }
+
+/* CARDS */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+}
+.card-title {
+  font-size: 11px; font-weight: 500; color: var(--text3);
+  text-transform: uppercase; letter-spacing: .08em;
+  font-family: 'DM Mono', monospace; margin-bottom: 1rem;
+}
+
+/* METRICS GRID */
+.metrics { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-bottom: 1rem; }
+.metric {
+  background: var(--bg3); border-radius: 14px; padding: 1rem;
+  border: 1px solid var(--border);
+}
+.m-label { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; margin-bottom: 6px; }
+.m-val   { font-size: 26px; font-weight: 300; color: var(--text); letter-spacing: -.02em; line-height: 1; }
+.m-unit  { font-size: 13px; color: var(--text3); margin-left: 3px; font-weight: 400; }
+.m-live  { color: var(--green); }
+
+/* BOOKING */
+.book-label { font-size: 13px; color: var(--text2); margin-bottom: 10px; }
+.book-input-wrap { position: relative; margin-bottom: 1rem; }
+.book-input-wrap input {
+  width: 100%; background: var(--bg3);
+  border: 1px solid var(--border2); border-radius: 12px;
+  color: var(--text); font-family: 'DM Sans', sans-serif;
+  font-size: 16px; padding: 12px 16px;
+  outline: none; transition: border-color .2s;
+  -moz-appearance: textfield;
+}
+.book-input-wrap input::-webkit-inner-spin-button,
+.book-input-wrap input::-webkit-outer-spin-button { -webkit-appearance: none; }
+.book-input-wrap input:focus { border-color: var(--blue); }
+.book-input-wrap .unit-label {
+  position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+  font-size: 13px; color: var(--text3); pointer-events: none;
+}
+
+.cost-table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; }
+.cost-table td { padding: 6px 0; font-size: 13px; }
+.cost-table td:first-child { color: var(--text2); }
+.cost-table td:last-child  { text-align: right; color: var(--text); font-family: 'DM Mono', monospace; }
+.cost-table tr.total td { border-top: 1px solid var(--border); padding-top: 12px; font-size: 17px; font-weight: 500; }
+.cost-table tr.total td:last-child { color: var(--green); }
+
+/* PROGRESS BAR */
+.prog-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; margin-bottom: 8px; }
+.prog-bg { background: var(--bg4); border-radius: 4px; height: 4px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 4px; background: var(--green); transition: width 1s linear; box-shadow: 0 0 8px rgba(48,209,88,.4); }
+.prog-sub { display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; margin-top: 8px; }
+
+/* BILL */
+.bill-table { width: 100%; border-collapse: collapse; }
+.bill-table td { padding: 8px 0; font-size: 13px; border-bottom: 1px solid var(--border); }
+.bill-table tr:last-child td { border-bottom: none; }
+.bill-table td:first-child { color: var(--text2); }
+.bill-table td:last-child  { text-align: right; color: var(--text); font-family: 'DM Mono', monospace; }
+.bill-amount {
+  text-align: center; padding: 1.5rem 0 1rem;
+  font-size: 48px; font-weight: 300; letter-spacing: -.03em;
+  color: var(--green);
+}
+.bill-amount span { font-size: 22px; color: var(--text2); }
+
+/* BUTTONS */
+.btn {
+  width: 100%; padding: 14px;
+  border-radius: 14px; font-family: 'DM Sans', sans-serif;
+  font-size: 15px; font-weight: 500; cursor: pointer;
+  border: none; transition: all .15s; letter-spacing: -.01em;
+}
+.btn:active { transform: scale(.98); }
+.btn-pay  { background: var(--green); color: #000; margin-bottom: 8px; }
+.btn-pay:hover { background: #40e068; }
+.btn-stop { background: var(--red-dim); color: var(--red); border: 1px solid var(--red-border); margin-bottom: 8px; }
+.btn-stop:hover { background: rgba(255,69,58,.2); }
+.btn-new  { background: var(--bg3); color: var(--text2); border: 1px solid var(--border2); }
+.btn-new:hover { background: var(--bg4); color: var(--text); }
+
+/* REMOTE */
+.remote-row { display: flex; gap: 10px; }
+.btn-remote-start { flex: 1; padding: 13px; border-radius: 14px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; background: var(--green-dim); color: var(--green); border: 1px solid var(--green-border); transition: all .15s; }
+.btn-remote-stop  { flex: 1; padding: 13px; border-radius: 14px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; background: var(--red-dim);   color: var(--red);   border: 1px solid var(--red-border);   transition: all .15s; }
+.btn-remote-start:active, .btn-remote-stop:active { transform: scale(.97); }
+
+/* LOG */
+.log-list { list-style: none; max-height: 220px; overflow-y: auto; }
+.log-list::-webkit-scrollbar { width: 4px; }
+.log-list::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 2px; }
+.log-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+  animation: logIn .3s ease;
+}
+.log-item:last-child { border-bottom: none; }
+@keyframes logIn { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)} }
+.log-t { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; min-width: 56px; padding-top: 1px; }
+.log-m { font-size: 13px; color: var(--text2); flex: 1; }
+.log-tag { font-size: 10px; font-family: 'DM Mono', monospace; padding: 2px 7px; border-radius: 5px; flex-shrink: 0; }
+.lt-ok   { background: var(--green-dim); color: var(--green); }
+.lt-info { background: var(--blue-dim);  color: var(--blue); }
+.lt-warn { background: var(--amber-dim); color: var(--amber); }
+.lt-err  { background: var(--red-dim);   color: var(--red); }
+
+/* FOOTER */
+.footer { text-align: center; padding: 2rem 1.5rem 3rem; font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; }
+
+/* HIDDEN */
+.hidden { display: none !important; }
+
+/* ===== AUTH / PAYMENT PORTAL MODALS ===== */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 600;
+  background: rgba(0,0,0,.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex; align-items: center; justify-content: center;
+  animation: modalFadeIn .2s ease;
+}
+@keyframes modalFadeIn { from{opacity:0} to{opacity:1} }
+
+.modal-box {
+  width: 90%; max-width: 400px;
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 24px;
+  padding: 2rem 1.75rem;
+  animation: modalSlideUp .25s ease;
+  position: relative;
+}
+@keyframes modalSlideUp { from{transform:translateY(28px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+.modal-icon {
+  width: 56px; height: 56px; border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; margin: 0 auto 1.25rem; background: var(--bg3);
+}
+.modal-icon.green { background: var(--green-dim); }
+.modal-icon.blue  { background: var(--blue-dim); }
+.modal-icon.amber { background: var(--amber-dim); }
+
+.modal-title {
+  font-size: 20px; font-weight: 500; text-align: center;
+  letter-spacing: -.02em; margin-bottom: 4px;
+}
+.modal-sub {
+  font-size: 13px; color: var(--text2); text-align: center;
+  margin-bottom: 1.5rem; line-height: 1.5;
+}
+
+.modal-input-wrap { margin-bottom: 12px; position: relative; }
+.modal-input-wrap label {
+  display: block; font-size: 11px; color: var(--text3);
+  font-family: 'DM Mono', monospace; text-transform: uppercase;
+  letter-spacing: .07em; margin-bottom: 6px;
+}
+.modal-input-wrap input {
+  width: 100%; background: var(--bg3);
+  border: 1px solid var(--border2); border-radius: 12px;
+  color: var(--text); font-family: 'DM Sans', sans-serif;
+  font-size: 15px; padding: 12px 14px;
+  outline: none; transition: border-color .2s;
+}
+.modal-input-wrap input:focus { border-color: var(--blue); }
+.modal-input-wrap .show-pw {
+  position: absolute; right: 12px; bottom: 12px;
+  font-size: 11px; color: var(--text3); cursor: pointer;
+  font-family: 'DM Mono', monospace; user-select: none;
+}
+
+.modal-err {
+  color: var(--red); font-size: 12px; font-family: 'DM Mono', monospace;
+  min-height: 18px; margin-bottom: 10px; text-align: center;
+}
+
+.modal-btn {
+  width: 100%; padding: 14px; border-radius: 14px;
+  font-family: 'DM Sans', sans-serif; font-size: 15px;
+  font-weight: 500; cursor: pointer; border: none;
+  transition: all .15s; letter-spacing: -.01em; margin-top: 4px;
+}
+.modal-btn:active { transform: scale(.98); }
+.modal-btn.primary { background: var(--green); color: #000; }
+.modal-btn.primary:hover { background: #3de070; }
+.modal-btn.primary:disabled { background: var(--bg4); color: var(--text3); cursor: not-allowed; }
+.modal-btn.secondary { background: var(--bg3); color: var(--text2); border: 1px solid var(--border2); margin-top: 8px; }
+.modal-btn.secondary:hover { background: var(--bg4); }
+.modal-btn.danger { background: var(--red-dim); color: var(--red); border: 1px solid var(--red-border); margin-top: 8px; }
+
+/* Wallet portal */
+.wallet-balance-card {
+  background: linear-gradient(135deg, #1a3a1a 0%, #0d2a0d 100%);
+  border: 1px solid var(--green-border);
+  border-radius: 18px; padding: 1.25rem;
+  margin-bottom: 1.25rem; text-align: center;
+}
+.wallet-balance-label { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: .07em; }
+.wallet-balance-amt   { font-size: 42px; font-weight: 300; color: var(--green); letter-spacing: -.03em; margin: 4px 0; }
+.wallet-balance-id    { font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; }
+
+.wallet-min-warn {
+  background: var(--amber-dim); border: 1px solid rgba(255,214,10,.25);
+  border-radius: 12px; padding: 10px 14px; margin-bottom: 1.25rem;
+  font-size: 12px; color: var(--amber); font-family: 'DM Mono', monospace;
+  line-height: 1.5;
+}
+
+.session-summary-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+}
+.session-summary-row:last-child { border-bottom: none; }
+.session-summary-row span:first-child { color: var(--text2); }
+.session-summary-row span:last-child  { font-family: 'DM Mono', monospace; color: var(--text); }
+.session-summary-row.total span:first-child { font-weight: 600; color: var(--text); }
+.session-summary-row.total span:last-child  { color: var(--green); font-size: 15px; }
+
+/* UPI modal */
+.upi-pin-dots { display: flex; justify-content: center; gap: 14px; margin: 1.5rem 0; }
+.upi-pin-dot  { width: 16px; height: 16px; border-radius: 50%; background: var(--bg4); border: 2px solid var(--border2); transition: all .15s; }
+.upi-pin-dot.filled { background: var(--green); border-color: var(--green); }
+.upi-numpad { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: .75rem 0; }
+.upi-key {
+  background: var(--bg3); border: 1px solid var(--border2); border-radius: 14px;
+  padding: 14px 0; font-size: 20px; font-weight: 300; cursor: pointer;
+  color: var(--text); font-family: 'DM Mono', monospace; transition: all .12s; text-align: center;
+}
+.upi-key:hover  { background: var(--bg4); }
+.upi-key:active { transform: scale(.93); }
+.upi-key.del    { font-size: 15px; color: var(--text2); }
+.upi-key.empty  { background: transparent; border-color: transparent; cursor: default; }
+
+@media (max-width: 480px) {
+  .main { padding: 1rem; }
+  .bill-amount { font-size: 38px; }
+  .m-val { font-size: 22px; }
+}
+.demo-spinner { width:42px;height:42px;border:3px solid var(--bg4);border-top-color:var(--green);border-radius:50%;margin:auto;animation:demoSpin .7s linear infinite; }
+@keyframes demoSpin { to { transform:rotate(360deg); } }
+
+/* ===== SECRET ADMIN ===== */
+.adm-overlay { position: fixed; inset: 0; z-index: 700; background: rgba(0,0,0,.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; align-items: flex-end; justify-content: center; }
+.adm-sheet { width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; background: var(--bg2); border: 1px solid var(--border2); border-radius: 24px 24px 0 0; padding: 1.25rem 1.5rem 2rem; animation: admUp .25s ease; }
+@keyframes admUp { from{transform:translateY(40px);opacity:0} to{transform:translateY(0);opacity:1} }
+.adm-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.adm-title { font-size: 15px; font-weight: 500; }
+.adm-title small { display:block; font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; font-weight: 400; margin-top: 2px; }
+.adm-x { background: var(--bg3); border: 1px solid var(--border); color: var(--text2); width: 32px; height: 32px; border-radius: 10px; cursor: pointer; font-size: 14px; }
+.adm-input { width: 100%; background: var(--bg3); border: 1px solid var(--border2); border-radius: 12px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 15px; padding: 12px 16px; outline: none; margin-bottom: 10px; }
+.adm-input:focus { border-color: var(--blue); }
+.adm-err { color: var(--red); font-size: 12px; font-family: 'DM Mono', monospace; min-height: 16px; margin-bottom: 8px; }
+.adm-sec { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; font-family: 'DM Mono', monospace; margin: 1.25rem 0 .6rem; }
+.adm-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.adm-stat { background: var(--bg3); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.adm-stat .k { font-size: 10px; color: var(--text3); font-family: 'DM Mono', monospace; }
+.adm-stat .v { font-size: 14px; margin-top: 3px; }
+.adm-stat .v.ok { color: var(--green); } .adm-stat .v.bad { color: var(--red); } .adm-stat .v.warn { color: var(--amber); }
+.adm-btn { padding: 12px; border-radius: 12px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; background: var(--bg3); color: var(--text); border: 1px solid var(--border2); transition: all .15s; }
+.adm-btn:active { transform: scale(.97); }
+.adm-btn.g { background: var(--green-dim); color: var(--green); border-color: var(--green-border); }
+.adm-btn.r { background: var(--red-dim); color: var(--red); border-color: var(--red-border); }
+.adm-btn.b { background: var(--blue-dim); color: var(--blue); border-color: rgba(10,132,255,.3); }
+.adm-btn.full { grid-column: 1 / -1; }
+.adm-row { display: flex; gap: 8px; }
+.adm-row .adm-input { margin-bottom: 0; flex: 1; }
+.adm-row .adm-btn { flex-shrink: 0; }
+.adm-note { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; margin-top: 6px; line-height: 1.5; }
+.adm-toggle { display:flex; align-items:center; justify-content:space-between; background: var(--bg3); border:1px solid var(--border); border-radius:12px; padding:10px 12px; font-size:13px; margin-top:8px; cursor:pointer; }
+.adm-fab { position: fixed; right: 16px; bottom: 16px; z-index: 650; width: 48px; height: 48px; border-radius: 50%; font-size: 24px; line-height: 1; background: var(--bg3); border: 1px solid var(--green-border); color: var(--green); cursor: pointer; box-shadow: 0 4px 20px rgba(0,0,0,.5); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-title">EV Charge</div>
+    <div class="header-sub">Station 01 · MBM University</div>
+  </div>
+  <div class="conn-pill">
+    <div class="conn-dot" id="conn-dot"></div>
+    <span id="conn-label">connecting</span>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- Stage pips -->
+  <div class="stages">
+    <div class="stage-pip" id="pip0"></div>
+    <div class="stage-pip" id="pip1"></div>
+    <div class="stage-pip" id="pip2"></div>
+    <div class="stage-pip" id="pip3"></div>
+    <div class="stage-pip" id="pip4"></div>
+  </div>
+
+  <!-- Status hero -->
+  <div class="status-hero" id="status-hero">
+    <div class="hero-icon" id="hero-icon">⚡</div>
+    <div>
+      <div class="hero-label">STATUS</div>
+      <div class="hero-value" id="hero-value">Waiting for vehicle</div>
+      <div class="hero-sub" id="hero-sub">IR sensor active</div>
+    </div>
+    <div class="auth-chip">
+      <div class="chip" id="auth-chip">unpaid</div>
+      <div class="card-num" id="card-num">--</div>
+    </div>
+  </div>
+
+  <!-- SCREEN: Booking -->
+  <div class="card hidden" id="scr-booking">
+    <div class="card-title">Booking</div>
+    <div class="book-label">How many minutes to charge?</div>
+    <div class="book-input-wrap">
+      <input type="number" id="mins-input" value="30" min="1" max="180" oninput="calcCost()"/>
+      <span class="unit-label">min</span>
+    </div>
+    <table class="cost-table">
+      <tr><td>Duration</td><td id="c-dur">30 min</td></tr>
+      <tr><td>Rate</td><td>₹8 / kWh</td></tr>
+      <tr><td>Power draw</td><td>0.46 kW</td></tr>
+      <tr><td>Est. energy</td><td id="c-kwh">0.230 kWh</td></tr>
+      <tr class="total"><td>Estimated cost</td><td id="c-total">₹1.84</td></tr>
+    </table>
+    <button class="btn btn-pay" onclick="doPay()">Pay online &amp; start charging</button>
+  </div>
+
+  <div id="demo-loading" class="card hidden" style="text-align:center;padding:2rem">
+    <div class="demo-spinner"></div>
+    <div style="margin-top:16px;font-size:18px">Processing demo payment…</div>
+    <div style="margin-top:8px;color:var(--text2);font-size:13px">Preparing charging session</div>
+  </div>
+  <!-- SCREEN: Live charging -->
+  <div id="scr-charging" class="hidden">
+    <div class="metrics">
+      <div class="metric"><div class="m-label">VOLTAGE</div><div class="m-val">230<span class="m-unit">V</span></div></div>
+      <div class="metric"><div class="m-label">CURRENT</div><div class="m-val">2.0<span class="m-unit">A</span></div></div>
+      <div class="metric"><div class="m-label">POWER</div><div class="m-val">0.46<span class="m-unit">kW</span></div></div>
+      <div class="metric"><div class="m-label">EST. COST</div><div class="m-val m-live" id="live-cost">₹0.00</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Session progress</div>
+      <div class="prog-row">
+        <span id="prog-elapsed">0:00 elapsed</span>
+        <span id="prog-remain">-- remaining</span>
+      </div>
+      <div class="prog-bg"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+      <div class="prog-sub">
+        <span id="prog-kwh">0.000 kWh</span>
+        <span id="prog-pct">0%</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Remote control</div>
+      <div class="remote-row">
+        <button class="btn-remote-stop"  onclick="sendCmd('CMD_STOP')">■ Stop</button>
+      </div>
+    </div>
+    <button class="btn btn-stop" onclick="doStop()">■ End session</button>
+  </div>
+
+  <!-- SCREEN: Bill -->
+  <div class="card hidden" id="scr-bill">
+    <div class="card-title">Session receipt</div>
+    <div class="bill-amount"><span>₹</span><span id="bill-amt">0.00</span></div>
+    <table class="bill-table">
+      <tr><td>Paid by</td><td id="b-card">--</td></tr>
+      <tr><td>Duration</td><td id="b-dur">--</td></tr>
+      <tr><td>Energy</td><td id="b-kwh">--</td></tr>
+      <tr><td>Rate</td><td>₹8 / kWh</td></tr>
+      <tr><td>Status</td><td style="color:var(--green)">Paid online</td></tr>
+    </table>
+    <br/>
+    <button class="btn btn-new" onclick="doReset()">↩ New session</button>
+  </div>
+
+  <!-- Event log -->
+  <div class="card">
+    <div class="card-title">Event log</div>
+    <ul class="log-list" id="log-list"></ul>
+  </div>
+
+</div>
+
+
+<!-- SECRET ADMIN -->
+<button class="adm-fab" id="adm-fab" onclick="adminOpenPanel()" title="Controls" aria-label="Open controls">&#8963;</button>
+
+<div class="adm-overlay hidden" id="adm-pin-box" onclick="if(event.target===this)adminCloseLogin()">
+  <div class="adm-sheet">
+    <div class="adm-head">
+      <div class="adm-title">Enter passcode<small>Station controls</small></div>
+      <button class="adm-x" onclick="adminCloseLogin()">&#10005;</button>
+    </div>
+    <input class="adm-input" id="adm-pin" type="password" inputmode="numeric" maxlength="8" placeholder="Passcode"
+           autocomplete="off" style="text-align:center;letter-spacing:.4em;font-size:20px"
+           onkeydown="if(event.key==='Enter')adminUnlock()"/>
+    <div class="adm-err" id="adm-pin-err"></div>
+    <button class="adm-btn g" style="width:100%" onclick="adminUnlock()">Unlock</button>
+  </div>
+</div>
+
+<div class="adm-overlay hidden" id="adm-panel" onclick="if(event.target===this)adminClosePanel()">
+  <div class="adm-sheet" oninput="adminTouch()" onclick="adminTouch()">
+    <div class="adm-head">
+      <div class="adm-title">Admin control<small id="adm-timer">auto-lock in 5:00</small></div>
+      <button class="adm-x" onclick="adminClosePanel()">✕</button>
+    </div>
+
+    <div class="adm-sec" style="margin-top:0">Procedure</div>
+    <div id="adm-steps" class="adm-grid" style="grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:10px"></div>
+    <div class="adm-grid">
+      <button class="adm-btn g" onclick="adminAct('vin')">1 · Vehicle detected</button>
+      <button class="adm-btn r" onclick="adminAct('vout')">1 · Vehicle removed (power OFF)</button>
+      <button class="adm-btn g" onclick="adminAct('pon')">⚡ Power ON only</button>
+      <button class="adm-btn r" onclick="adminAct('poff')">⏻ Power OFF only</button>
+      <button class="adm-btn full" onclick="adminAct('vauto')">1 · Use the real IR sensor again</button>
+      <button class="adm-btn g" onclick="adminAct('start')">3 · Start charging</button>
+      <button class="adm-btn r" onclick="adminAct('stop')">3 · Stop charging</button>
+      <button class="adm-btn r" onclick="adminAct('end')">4 · End session / bill</button>
+      <button class="adm-btn full" onclick="adminAct('newsession')">5 · New session</button>
+    </div>
+    <div class="adm-note">Every button sends a command to the Arduino, so the LCD, LEDs and relay change and all devices follow. Needs the updated Arduino code. Start, Stop and Power send real commands. Customers pay online on their own phone.</div>
+
+    <div class="adm-sec">Live state</div>
+    <div class="adm-grid" id="adm-stats"></div>
+
+    <div class="adm-sec">Charging control</div>
+    <div class="adm-row">
+      <input class="adm-input" id="adm-mins" type="number" min="1" max="180" value="30" placeholder="minutes"/>
+      <button class="adm-btn g" onclick="adminAct('start')">▶ Start</button>
+      <button class="adm-btn r" onclick="adminAct('stop')">■ Stop</button>
+    </div>
+    <label class="adm-toggle">
+      <span>Allow start without vehicle detected</span>
+      <input type="checkbox" id="adm-override" onchange="adminOverride=this.checked;adminLog('Override '+(this.checked?'ON':'OFF'))"/>
+    </label>
+    <div class="adm-note">Start sends CMD_PAY:&lt;min&gt; to the station and skips the phone payment screen.</div>
+
+    <div class="adm-sec">16x2 LCD Message</div>
+    <div class="adm-row">
+      <input class="adm-input" id="adm-custom-msg" placeholder="Line 1 | Line 2" maxlength="32" autocomplete="off" onkeydown="if(event.key==='Enter')adminAct('sendmsg')"/>
+      <button class="adm-btn g" onclick="adminAct('sendmsg')">Show on LCD</button>
+      <button class="adm-btn r" onclick="adminAct('clearmsg')">Clear LCD</button>
+    </div>
+    <div class="adm-note">Displays directly on the physical 16x2 LCD module. Does not appear on the website. Use "|" to separate Line 1 and Line 2.</div>
+
+    <div class="adm-sec">Station feed <span style="text-transform:none;letter-spacing:0">(-> sent, <- received) &middot; build 7</span></div>
+    <pre id="adm-feed" style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:11px;line-height:1.6;color:var(--text2);font-family:'DM Mono',monospace;white-space:pre-wrap;min-height:60px;max-height:200px;overflow-y:auto">no activity yet</pre>
+
+    <div class="adm-sec">System</div>
+    <div class="adm-grid">
+      <button class="adm-btn" onclick="adminAct('reconnect')">↻ Reconnect server</button>
+      <button class="adm-btn" onclick="adminAct('resetui')">↩ Force reset UI</button>
+      <button class="adm-btn" onclick="adminAct('clearlog')">🧹 Clear log</button>
+      <button class="adm-btn r" onclick="adminLogout()">🔒 Lock controls</button>
+    </div>
+
+    <div class="adm-sec">Raw command</div>
+    <div class="adm-row">
+      <input class="adm-input" id="adm-raw" placeholder="e.g. CMD_STOP" autocomplete="off"
+             onkeydown="if(event.key==='Enter')adminAct('raw')"/>
+      <button class="adm-btn b" onclick="adminAct('raw')">Send</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MODAL 1 — USER LOGIN
+═══════════════════════════════════════════ -->
+<div class="modal-overlay hidden" id="modal-login">
+  <div class="modal-box">
+    <div class="modal-icon green">🔒</div>
+    <div class="modal-title">Sign in to charge</div>
+    <div class="modal-sub">Vehicle detected at Station 01<br>Please authenticate to begin your session</div>
+
+    <div class="modal-input-wrap">
+      <label>Username</label>
+      <input type="text" id="auth-user" placeholder="Enter username" autocomplete="username"
+             onkeydown="if(event.key==='Enter')document.getElementById('auth-pass').focus()"/>
+    </div>
+    <div class="modal-input-wrap">
+      <label>Password</label>
+      <input type="password" id="auth-pass" placeholder="Enter password" autocomplete="current-password"
+             onkeydown="if(event.key==='Enter')authLogin()"/>
+      <span class="show-pw" onclick="togglePwVisibility()">show</span>
+    </div>
+
+    <div class="modal-err" id="auth-err"></div>
+
+    <button class="modal-btn primary" onclick="authLogin()">Continue</button>
+    <button class="modal-btn secondary" onclick="authDismiss()">Cancel</button>
+
+    <div style="margin-top:16px;text-align:center;font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;">
+      Demo credentials: <strong style="color:var(--text2)">demo1234 / demo1234</strong>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MODAL 2 — WALLET / PAYMENT PORTAL
+═══════════════════════════════════════════ -->
+<div class="modal-overlay hidden" id="modal-wallet">
+  <div class="modal-box">
+    <div class="modal-icon green">💳</div>
+    <div class="modal-title">EV Wallet</div>
+    <div class="modal-sub" id="wallet-welcome">Welcome, demo1234</div>
+
+    <div class="wallet-balance-card">
+      <div class="wallet-balance-label">Available Balance</div>
+      <div class="wallet-balance-amt" id="wallet-balance-display">₹500.00</div>
+      <div class="wallet-balance-id">demo1234@evcharge</div>
+    </div>
+
+    <div class="wallet-min-warn" id="wallet-warn">
+      ⚠ Minimum balance required: <strong>₹10.00</strong><br>
+      Your current balance is sufficient for this session.
+    </div>
+
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:1.25rem;">
+      <div class="session-summary-row">
+        <span>Duration</span><span id="ws-dur">30 min</span>
+      </div>
+      <div class="session-summary-row">
+        <span>Power draw</span><span>0.46 kW</span>
+      </div>
+      <div class="session-summary-row">
+        <span>Est. energy</span><span id="ws-kwh">0.230 kWh</span>
+      </div>
+      <div class="session-summary-row">
+        <span>Rate</span><span>₹8 / kWh</span>
+      </div>
+      <div class="session-summary-row total">
+        <span>Amount to deduct</span><span id="ws-total">₹1.84</span>
+      </div>
+    </div>
+
+    <button class="modal-btn primary" id="wallet-pay-btn" onclick="walletProceed()">Pay &amp; Authorise Charging</button>
+    <button class="modal-btn secondary" onclick="walletBack()">← Change duration</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MODAL 3 — UPI PIN
+═══════════════════════════════════════════ -->
+<div class="modal-overlay hidden" id="modal-upi">
+  <div class="modal-box" style="max-width:340px">
+    <div class="modal-icon amber">🔑</div>
+    <div class="modal-title">Enter UPI PIN</div>
+    <div class="modal-sub">Authorise payment of <strong id="upi-amount">₹1.84</strong><br>
+      <span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--text3)">demo1234@evcharge</span>
+    </div>
+
+    <div class="upi-pin-dots">
+      <div class="upi-pin-dot" id="upi-d0"></div>
+      <div class="upi-pin-dot" id="upi-d1"></div>
+      <div class="upi-pin-dot" id="upi-d2"></div>
+      <div class="upi-pin-dot" id="upi-d3"></div>
+    </div>
+
+    <div class="modal-err" id="upi-err"></div>
+
+    <div class="upi-numpad" id="upi-numpad">
+      <div class="upi-key" onclick="upiKey('1')">1</div>
+      <div class="upi-key" onclick="upiKey('2')">2</div>
+      <div class="upi-key" onclick="upiKey('3')">3</div>
+      <div class="upi-key" onclick="upiKey('4')">4</div>
+      <div class="upi-key" onclick="upiKey('5')">5</div>
+      <div class="upi-key" onclick="upiKey('6')">6</div>
+      <div class="upi-key" onclick="upiKey('7')">7</div>
+      <div class="upi-key" onclick="upiKey('8')">8</div>
+      <div class="upi-key" onclick="upiKey('9')">9</div>
+      <div class="upi-key empty"></div>
+      <div class="upi-key" onclick="upiKey('0')">0</div>
+      <div class="upi-key del" onclick="upiDel()">⌫</div>
+    </div>
+
+    <button class="modal-btn secondary" onclick="upiBack()">← Back</button>
+  </div>
+</div>
+
+<div class="footer">EV Charge · Arduino Mega 2560 · WebSocket · Node.js</div>
+
+<script>
+// ============================================================
+//  CHANGE THIS if you restart ngrok (no https://, no wss://)
+// ============================================================
+const NGROK_HOST = 'moonscape-outburst-mayflower.ngrok-free.dev';
+
+const RATE = 8;
+const POWER = 0.46;
+let ws = null;
+let logs = [];
+let timer = null;
+let elapsed = 0;
+let target = 0;
+let energy = 0;
+let cardId = '--';
+let payMode = 'legacy'; // 'razorpay' (live) | 'demo' | 'legacy' (old server without payment API)
+let stage = 0;
+
+var adminFeed = [], lastSentAt = 0, lastReplyAt = 0;
+function feed(line) {
+  adminFeed.unshift(new Date().toTimeString().slice(0,8) + '  ' + line);
+  if (adminFeed.length > 12) adminFeed.pop();
+  var el = document.getElementById('adm-feed');
+  if (el) el.textContent = adminFeed.join('\n');
+}
+function t() {
+  return new Date().toTimeString().slice(0,8);
+}
+
+function fmtSecs(s) {
+  const m = Math.floor(s/60), ss = s%60;
+  return m + ':' + String(ss).padStart(2,'0');
+}
+
+function log(msg, tag) {
+  const cls = {ok:'lt-ok',info:'lt-info',warn:'lt-warn',err:'lt-err'}[tag]||'lt-info';
+  logs.unshift({t:t(),msg,cls,tag});
+  if(logs.length>60) logs.pop();
+  document.getElementById('log-list').innerHTML = logs.map(l=>
+    `<li class="log-item">
+      <span class="log-t">${l.t}</span>
+      <span class="log-m">${l.msg}</span>
+      <span class="log-tag ${l.cls}">${l.tag}</span>
+    </li>`
+  ).join('');
+}
+
+function setPips(active) {
+  for(let i=0;i<5;i++){
+    const p=document.getElementById('pip'+i);
+    p.className='stage-pip'+(i<active?' done':i===active?' active':'');
+  }
+}
+
+function setStatus(icon, val, sub, chipTxt, chipCls, heroCls) {
+  document.getElementById('hero-icon').textContent = icon;
+  document.getElementById('hero-icon').className = 'hero-icon' + (heroCls?' '+heroCls:'');
+  document.getElementById('hero-value').textContent = val;
+  document.getElementById('hero-sub').textContent = sub;
+  document.getElementById('auth-chip').textContent = chipTxt;
+  document.getElementById('auth-chip').className = 'chip' + (chipCls?' '+chipCls:'');
+  document.getElementById('status-hero').className = 'status-hero' + (heroCls?' '+heroCls:'');
+}
+
+function showOnly(id) {
+  ['scr-booking','scr-charging','scr-bill'].forEach(s=>{
+    const el = document.getElementById(s);
+    if(id===s) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  });
+}
+
+function calcCost() {
+  const m = parseInt(document.getElementById('mins-input').value)||0;
+  const kwh = POWER*m/60;
+  const cost = kwh*RATE;
+  document.getElementById('c-dur').textContent = m+' min';
+  document.getElementById('c-kwh').textContent = kwh.toFixed(3)+' kWh';
+  document.getElementById('c-total').textContent = payMode === 'razorpay'
+    ? '₹' + Math.max(1, cost).toFixed(2) + (cost < 1 ? ' (min charge)' : '')
+    : '₹' + cost.toFixed(2);
+}
+
+let pending = false;
+let pendingTimeout = null;
+let vehiclePresent = false;
+let sessionActive = false;
+let hardwareConfirmed = false;
+
+function clearPending() {
+  pending = false;
+  document.getElementById("demo-loading").classList.add("hidden");
+  clearTimeout(pendingTimeout);
+  document.querySelector('.btn-pay').disabled = false;
+}
+
+function doPay() {
+  const m = Number(document.getElementById('mins-input').value);
+  if (!Number.isInteger(m) || m < 1 || m > 180) {
+    alert('Enter 1 to 180 minutes'); return;
+  }
+  if (pending || sessionActive || !vehiclePresent) return;
+  pending = true;
+  document.querySelector('.btn-pay').disabled = true;
+  showOnly(null);
+  document.getElementById('demo-loading').classList.remove('hidden');
+  setStatus('⏳','Processing demo payment','Preparing your session','pending','warn','');
+  pendingTimeout = setTimeout(() => {
+    if (!pending || !vehiclePresent || sessionActive) return;
+    clearPending();
+    const sent = sendCmd('CMD_PAY:' + m);
+    target=m*60; elapsed=0; energy=0; sessionActive=true;
+    hardwareConfirmed=false;
+    setStatus('⚡','Charging started (demo)',sent ? 'Command sent · TFT not yet verified' : 'Offline simulation · TFT not controlled','demo','warn','charging');
+    setPips(3); showOnly('scr-charging'); startTimer();
+    log('Simulated payment complete — demo session started','info');
+  },2000);
+}
+
+function renderProgress() {
+  const pct = target ? Math.min(100,elapsed / target * 100) : 0;
+  document.getElementById('live-cost').textContent = '₹'+(energy*RATE).toFixed(2);
+  document.getElementById('prog-elapsed').textContent = fmtSecs(elapsed)+' elapsed';
+  document.getElementById('prog-remain').textContent = fmtSecs(Math.max(0,target-elapsed))+' remaining';
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('prog-kwh').textContent = energy.toFixed(3)+' kWh';
+  document.getElementById('prog-pct').textContent = pct.toFixed(0)+'%';
+}
+
+function startTimer() {
+  if(timer) clearInterval(timer);
+  const started = Date.now() - elapsed*1000;
+  renderProgress();
+  timer = setInterval(()=>{
+    elapsed = Math.min(target,Math.floor((Date.now()-started)/1000));
+    if(!hardwareConfirmed) energy=POWER*elapsed/3600;
+    if(!hardwareConfirmed && elapsed>=target) { sendCmd("CMD_STOP"); finishSession(); return; }
+    renderProgress();
+  },1000);
+}
+
+function doStop() {
+  if (!sessionActive) return;
+  if(!hardwareConfirmed) { sendCmd('CMD_STOP'); finishSession(); return; }
+  if(sendCmd('CMD_STOP')) {
+    log('Stop requested — waiting for Arduino','warn');
+  }
+}
+
+function finishSession() {
+  if(timer) {clearInterval(timer);timer=null;}
+  sessionActive = false;
+  clearPending();
+  const cost = (energy*RATE).toFixed(2);
+  setStatus('✓','Session complete',hardwareConfirmed ? 'Station reported stopped' : 'Demo ended · hardware not verified','done','ok','done');
+  document.getElementById('bill-amt').textContent = cost;
+  document.getElementById('b-card').textContent = cardId;
+  document.getElementById('b-dur').textContent = Math.ceil(elapsed/60)+' min';
+  document.getElementById('b-kwh').textContent = energy.toFixed(3)+' kWh';
+  setPips(5);
+  showOnly('scr-bill');
+}
+
+function showBooking() {
+  setStatus('🚗','Vehicle detected','Pay online to start charging','waiting','warn','');
+  setPips(2); showOnly('scr-booking'); calcCost();
+}
+
+function doReset() {
+  if(sessionActive) return;
+  clearPending();
+  if(timer){clearInterval(timer);timer=null;}
+  elapsed=0;target=0;energy=0;cardId='--';
+  document.getElementById('card-num').textContent='--';
+  if(vehiclePresent) showBooking();
+  else {
+    setStatus('⚡','Waiting for vehicle','IR sensor active','unpaid','','');
+    setPips(0);showOnly(null);
+  }
+}
+
+function sendCmd(cmd, quiet) {
+  if(ws && ws.readyState===WebSocket.OPEN){
+    try {
+      ws.send(cmd); if(!quiet) log('Sent: '+cmd,'info');
+      feed('-> ' + cmd.replace(/^ADMIN:[^:]*:/, 'ADMIN '));
+      var at = Date.now(); lastSentAt = at;
+      setTimeout(function(){ if (lastReplyAt < at) feed('!! no reply from station for ' + cmd.replace(/^ADMIN:[^:]*:/, 'ADMIN ')); }, 2500);
+      return true;
+    }
+    catch(e) { log('Command could not be sent','err'); feed('x send failed: ' + cmd); }
+  } else { log('Server disconnected — command not sent','err'); feed('x NOT SENT (server offline): ' + cmd.replace(/^ADMIN:[^:]*:/, 'ADMIN ')); }
+  alert('Unable to send command. Check server connection.');
+  return false;
+}
+
+function handleMsg(msg) {
+  if (msg) { lastReplyAt = Date.now(); if (!msg.startsWith('DATA:')) feed('<- ' + msg); }
+  if(msg==='SYSTEM_READY') {
+    closeAllModals();
+    vehiclePresent=false;sessionActive=false;doReset();log('Arduino online','ok');
+  } else if(msg==='VEHICLE_DETECTED') {
+    vehiclePresent=true;clearPending();showBooking();log('VEHICLE_DETECTED','info');
+  } else if(msg==='VEHICLE_REMOVED') {
+    closeAllModals();
+    vehiclePresent=false;clearPending();
+    if(sessionActive) finishSession();
+    else if(document.getElementById('scr-bill').classList.contains('hidden')) doReset();
+    log('VEHICLE_REMOVED','warn');
+  } else if(msg==='PAYMENT_DONE') {
+    if(!sessionActive) setStatus('✓','Payment accepted','Starting session','accepted','ok','');
+    log('Payment command accepted by Arduino','ok');
+  } else if(msg.startsWith('CHARGING_STARTED:')) {
+    closeAllModals();
+    clearPending();
+    if(sessionActive && hardwareConfirmed) return;
+    const m=Number(msg.split(':')[1]);
+    if(!Number.isFinite(m)||m<=0) return;
+    vehiclePresent=true; sessionActive=true; hardwareConfirmed=true;
+    target=m*60;elapsed=0;energy=0;
+    setStatus('⚡','Charging','Arduino confirmed · '+m+' min session','charging','ok','charging');
+    setPips(3);showOnly('scr-charging');startTimer();
+    log('CHARGING_STARTED — Arduino confirmed','ok');
+  } else if(msg==='CHARGING_STOPPED') {
+    if(sessionActive) finishSession();
+    log('CHARGING_STOPPED — Arduino confirmed','warn');
+  } else if(msg==='TIME_COMPLETED') {
+    if(sessionActive) finishSession();
+    log('Charging duration completed','ok');
+  } else if(msg==='INVALID_DURATION') {
+    clearPending();if(vehiclePresent&&!sessionActive) showBooking();
+    log('Arduino rejected duration','err');
+  } else if(msg.startsWith('DATA:')) {
+    const p=msg.slice(5).split(',');
+    if(p.length>=4 && Number.isFinite(Number(p[3]))) {
+      energy=Number(p[3]);renderProgress();
+    }
+  } else if(msg.startsWith('REJECTED:')) {
+    const reason = msg.slice(9);
+    log('Server rejected: ' + reason, 'err');
+    if (reason === 'BAD_PIN') {
+      alert('Admin passcode rejected by server.');
+    } else if (reason === 'LOCKED') {
+      alert('Server is locked out due to repeated wrong passcode attempts.');
+    } else if (reason === 'SERIAL_OFFLINE') {
+      alert('Arduino Mega is not connected on the server serial port.');
+    }
+  } else if(msg.startsWith('CUSTOM_MSG:') || msg.startsWith('LCD_UPDATED:')) {
+    const text = msg.split(':').slice(1).join(':');
+    currentLcdMsg = text;
+    log('LCD updated: "' + text + '"', 'ok');
+  } else if(msg === 'CUSTOM_MSG_CLEARED' || msg === 'LCD_CLEARED') {
+    currentLcdMsg = null;
+    log('LCD restored to station', 'info');
+  }
+}
+
+let currentLcdMsg = null;
+
+// Works in 2 places automatically:
+//  - opened on the laptop / same Wi-Fi (localhost or 192.168.x.x)  -> ws://host:3000
+//  - opened from Netlify or any other website                      -> wss://NGROK_HOST
+function wsUrl() {
+  const host = window.location.hostname;
+  const isLocal = host === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(host);
+  return isLocal ? 'ws://' + host + ':3000' : 'wss://' + NGROK_HOST;
+}
+
+let reconnectTimer = null;
+
+function connect() {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+    try { ws.close(); } catch(e) {}
+  }
+
+  ws = new WebSocket(wsUrl());
+  ws.onopen = ()=>{
+    document.getElementById('conn-dot').className='conn-dot on';
+    document.getElementById('conn-label').textContent='connected';
+    log('WebSocket connected','ok'); feed('** server connected'); refreshPayMode();
+  };
+  ws.onmessage = e=>String(e.data).split(/\r?\n/).forEach(line=>handleMsg(line.trim()));
+  ws.onclose = ()=>{
+    document.getElementById('conn-dot').className='conn-dot off';
+    document.getElementById('conn-label').textContent='reconnecting';
+    clearPending();
+    if(timer){clearInterval(timer);timer=null;}
+    sessionActive=false; vehiclePresent=false;
+    setStatus('⚠','Connection lost','Physical station status unknown','offline','warn','');
+    showOnly(null);
+    log('Connection lost — retrying','err'); feed('** server connection lost');
+    if (!reconnectTimer) {
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        connect();
+      }, 3000);
+    }
+  };
+  ws.onerror = ()=>ws.close();
+}
+
+
+const PIN_HASH = '670b2d3164493e2048eca2e5fcde2693f4f9cfbcccce3661d9c4c3b2fcb5d894';
+const ADMIN_IDLE_MS = 5 * 60 * 1000;
+function sha256(ascii){function rr(v,a){return(v>>>a)|(v<<(32-a));}var mp=Math.pow,mw=mp(2,32),L='length',i,j,r='',words=[],bl=ascii[L]*8,hash=sha256.h=sha256.h||[],k=sha256.k=sha256.k||[],pc=k[L],comp={};
+for(var c=2;pc<64;c++){if(!comp[c]){for(i=0;i<313;i+=c)comp[i]=c;hash[pc]=(mp(c,.5)*mw)|0;k[pc++]=(mp(c,1/3)*mw)|0;}}
+ascii+='\x80';while(ascii[L]%64-56)ascii+='\x00';
+for(i=0;i<ascii[L];i++){j=ascii.charCodeAt(i);if(j>>8)return;words[i>>2]|=j<<((3-i)%4)*8;}
+words[words[L]]=((bl/mw)|0);words[words[L]]=bl;
+for(j=0;j<words[L];){var w=words.slice(j,j+=16),old=hash;hash=hash.slice(0,8);
+for(i=0;i<64;i++){var w15=w[i-15],w2=w[i-2],a=hash[0],e=hash[4];
+var t1=hash[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&hash[5])^((~e)&hash[6]))+k[i]+(w[i]=(i<16)?w[i]:(w[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+w[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);
+var t2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+hash=[(t1+t2)|0].concat(hash);hash[4]=(hash[4]+t1)|0;}
+for(i=0;i<8;i++)hash[i]=(hash[i]+old[i])|0;}
+for(i=0;i<8;i++)for(j=3;j+1;j--){var b=(hash[i]>>(j*8))&255;r+=((b<16)?0:'')+b.toString(16);}return r;}
+
+let adminPin = '';
+let adminOn = false, adminOverride = false, adminLastTouch = 0, adminTick = null, pinFails = 0, pinLock = 0;
+const $a = id => document.getElementById(id);
+
+function adminSend(cmd) { return sendCmd('ADMIN:' + adminPin + ':' + cmd, true); }
+function adminLog(m) { console.debug('[a]', m); }
+
+function adminOpenLogin() {
+  if (adminOn) { adminOpenPanel(); return; }
+  $a('adm-pin-box').classList.remove('hidden');
+  $a('adm-pin').value = ''; $a('adm-pin-err').textContent = '';
+  setTimeout(() => $a('adm-pin').focus(), 50);
+}
+function adminCloseLogin() { $a('adm-pin-box').classList.add('hidden'); $a('adm-pin').value = ''; }
+function adminUnlock() {
+  const wait = Math.ceil((pinLock - Date.now()) / 1000);
+  if (wait > 0) { $a('adm-pin-err').textContent = 'Locked. Try again in ' + wait + 's'; return; }
+  if (sha256('evpin:' + $a('adm-pin').value.trim()) === PIN_HASH) {
+    pinFails = 0; adminOn = true; adminPin = $a('adm-pin').value.trim(); adminTouch();
+    adminCloseLogin();
+    if (adminTick) clearInterval(adminTick);
+    adminTick = setInterval(adminRefresh, 1000);
+    adminOpenPanel();
+  } else {
+    pinFails++; $a('adm-pin').value = '';
+    if (pinFails >= 5) { pinFails = 0; pinLock = Date.now() + 30000; $a('adm-pin-err').textContent = 'Too many tries. Locked for 30s'; }
+    else $a('adm-pin-err').textContent = 'Wrong passcode';
+  }
+}
+
+function adminLogout() {
+  adminOn = false; adminOverride = false; adminPin = ''; $a('adm-override').checked = false;
+  if (adminTick) { clearInterval(adminTick); adminTick = null; }
+  $a('adm-panel').classList.add('hidden');
+}
+
+function adminOpenPanel() {
+  if (!adminOn) return adminOpenLogin();
+  adminTouch(); adminRefresh();
+  if (adminFeed.length) $a('adm-feed').textContent = adminFeed.join('\n');
+  $a('adm-panel').classList.remove('hidden');
+}
+function adminClosePanel() { $a('adm-panel').classList.add('hidden'); }
+function adminTouch() { adminLastTouch = Date.now(); }
+
+function adminRefresh() {
+  if (!adminOn) return;
+  const left = ADMIN_IDLE_MS - (Date.now() - adminLastTouch);
+  if (left <= 0) { adminLogout(); return; }
+  $a('adm-timer').textContent = 'auto-lock in ' + fmtSecs(Math.ceil(left / 1000));
+  const billing = !$a('scr-bill').classList.contains('hidden');
+  const cur = billing ? 4 : sessionActive ? 3 : vehiclePresent ? 2 : 1;
+  $a('adm-steps').innerHTML = ['Vehicle','Pay','Charge','Bill','Reset'].map((n,i)=>
+    `<div class="adm-stat" style="padding:6px 4px;text-align:center;${i+1===cur?'border-color:var(--green-border);background:var(--green-dim)':''}"><div class="k">${i+1}</div><div class="v ${i+1<cur?'ok':''}" style="font-size:11px">${n}</div></div>`).join('');
+  const online = ws && ws.readyState === WebSocket.OPEN;
+  const S = (k, v, c) => `<div class="adm-stat"><div class="k">${k}</div><div class="v ${c || ''}">${v}</div></div>`;
+  $a('adm-stats').innerHTML =
+    S('SERVER', online ? 'connected' : 'offline', online ? 'ok' : 'bad') +
+    S('VEHICLE', vehiclePresent ? 'detected' : 'none', vehiclePresent ? 'ok' : '') +
+    S('SESSION', sessionActive ? 'charging' : 'idle', sessionActive ? 'ok' : '') +
+    S('HARDWARE', hardwareConfirmed ? 'confirmed' : 'unverified', hardwareConfirmed ? 'ok' : 'warn') +
+    S('PAYMENTS', payMode) +
+    S('PAID BY', cardId) +
+    S('LCD MSG', currentLcdMsg || 'default', currentLcdMsg ? 'ok' : '') +
+    S('ELAPSED', sessionActive ? fmtSecs(elapsed) + ' / ' + fmtSecs(target) : '--') +
+    S('ENERGY', energy.toFixed(3) + ' kWh') +
+    S('COST', '₹' + (energy * RATE).toFixed(2));
+}
+
+function adminAct(a, arg) {
+  if (!adminOn) return;
+  adminTouch();
+  if (a === 'start') {
+    const m = Number($a('adm-mins').value);
+    if (!Number.isInteger(m) || m < 1 || m > 180) { alert('Enter 1 to 180 minutes'); return; }
+    if (sessionActive) { alert('A session is already running'); return; }
+    if (!vehiclePresent && !adminOverride) { alert('No vehicle detected. Turn on the override to start anyway.'); return; }
+    if (!adminSend('CMD_PAY:' + m)) return;
+    clearPending();
+    target = m * 60; elapsed = 0; energy = 0; sessionActive = true; hardwareConfirmed = false;
+    setStatus('⚡', 'Charging started (admin)', 'Command sent · waiting for Arduino', 'admin', 'warn', 'charging');
+    setPips(3); showOnly('scr-charging'); startTimer();
+    adminLog('manual start ' + m + ' min');
+  } else if (a === 'stop') {
+    adminSend('CMD_STOP');
+    if (sessionActive && !hardwareConfirmed) finishSession();
+    adminLog('stop requested');
+  } else if (a === 'vin') {
+    if (adminSend('CMD_VEHICLE_ON')) adminLog('vehicle on');
+  } else if (a === 'vout') {
+    if (adminSend('CMD_VEHICLE_OFF')) adminLog('vehicle off');
+  } else if (a === 'vauto') {
+    if (adminSend('CMD_VEHICLE_AUTO')) adminLog('vehicle auto');
+  } else if (a === 'pon') {
+    adminSend('CMD_START'); adminLog('power on');
+  } else if (a === 'poff') {
+    adminSend('CMD_STOP'); adminLog('power off');
+  } else if (a === 'end') {
+    doStop(); adminLog('end session');
+  } else if (a === 'newsession') {
+    if (sessionActive) { alert('End the session first'); return; }
+    adminSend('CMD_RESET'); adminLog('new session');
+  } else if (a === 'sim') {
+    handleMsg(arg); adminLog('simulated ' + arg);
+  } else if (a === 'reconnect') {
+    adminLog('reconnecting'); if (ws) ws.close(); else connect();
+  } else if (a === 'resetui') {
+    if (timer) { clearInterval(timer); timer = null; }
+    sessionActive = false; hardwareConfirmed = false; clearPending(); doReset(); adminLog('UI reset');
+  } else if (a === 'clearlog') {
+    logs = []; $a('log-list').innerHTML = '';
+  } else if (a === 'sendmsg') {
+    const text = ($a('adm-custom-msg').value || '').trim();
+    if (!text) { alert('Enter text for the 16x2 LCD module'); return; }
+    if (adminSend('CMD_MSG:' + text)) {
+      currentLcdMsg = text;
+      adminLog('LCD msg: ' + text);
+    }
+  } else if (a === 'clearmsg') {
+    if (adminSend('CMD_MSG_CLEAR')) {
+      currentLcdMsg = null;
+      $a('adm-custom-msg').value = '';
+      adminLog('LCD cleared');
+    }
+  } else if (a === 'raw') {
+    const c = $a('adm-raw').value.trim();
+    if (!c) return;
+    if (adminSend(c)) { adminLog('raw → ' + c); $a('adm-raw').value = ''; }
+  }
+  adminRefresh();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    adminCloseLogin(); adminClosePanel();
+    // close auth modals too (but not during UPI processing)
+    if (!upiProcessing) {
+      closeAllModals();
+    }
+  }
+});
+
+// ============================================================
+//  AUTH / PAYMENT PORTAL
+// ============================================================
+
+// Demo credentials
+const DEMO_USER = 'demo1234';
+const DEMO_PASS = 'demo1234';
+const DEMO_UPI_PIN = '1234';
+const WALLET_BALANCE = 500.00;
+const MIN_BALANCE = 10.00;
+
+let authUser = '';           // logged-in username
+let authSessionMins = 30;   // minutes chosen on booking screen
+let upiEnteredPin = '';
+let upiProcessing = false;
+let authLoginFails = 0;
+let authLockUntil = 0;
+
+// ── Helpers ─────────────────────────────────────────────────
+function showModal(id)  {
+  ['modal-login','modal-wallet','modal-upi'].forEach(m =>
+    document.getElementById(m).classList.add('hidden')
+  );
+  document.getElementById(id).classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+}
+function closeAllModals() {
+  ['modal-login','modal-wallet','modal-upi'].forEach(m =>
+    document.getElementById(m).classList.add('hidden')
+  );
+  document.body.style.overflow = '';
+}
+
+// ── STEP 1: Login popup ──────────────────────────────────────
+function openAuthLogin() {
+  // Reset form
+  document.getElementById('auth-user').value = '';
+  document.getElementById('auth-pass').value = '';
+  document.getElementById('auth-pass').type = 'password';
+  document.getElementById('auth-err').textContent = '';
+  showModal('modal-login');
+  setTimeout(() => document.getElementById('auth-user').focus(), 80);
+}
+
+function togglePwVisibility() {
+  const inp = document.getElementById('auth-pass');
+  const btn = inp.nextElementSibling;
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.textContent = inp.type === 'password' ? 'show' : 'hide';
+}
+
+function authDismiss() {
+  closeAllModals();
+  log('Authentication cancelled by user', 'warn');
+}
+
+function authLogin() {
+  const now = Date.now();
+  if (now < authLockUntil) {
+    const secs = Math.ceil((authLockUntil - now) / 1000);
+    document.getElementById('auth-err').textContent = `Locked. Try again in ${secs}s`;
+    return;
+  }
+  const u = document.getElementById('auth-user').value.trim();
+  const p = document.getElementById('auth-pass').value;
+
+  if (!u || !p) {
+    document.getElementById('auth-err').textContent = 'Enter username and password';
+    return;
+  }
+  if (u !== DEMO_USER || p !== DEMO_PASS) {
+    authLoginFails++;
+    document.getElementById('auth-pass').value = '';
+    if (authLoginFails >= 3) {
+      authLockUntil = now + 30000; authLoginFails = 0;
+      document.getElementById('auth-err').textContent = 'Too many attempts. Locked 30s.';
+    } else {
+      document.getElementById('auth-err').textContent =
+        `Invalid credentials (${3 - authLoginFails} attempt${3 - authLoginFails === 1 ? '' : 's'} left)`;
+    }
+    return;
+  }
+
+  // ✅ Login success
+  authLoginFails = 0;
+  authUser = u;
+  log(`User authenticated: ${u}`, 'ok');
+  openWalletPortal();
+}
+
+// ── STEP 2: Wallet / Payment portal ─────────────────────────
+function openWalletPortal() {
+  // Sync duration from booking screen
+  const minsEl = document.getElementById('mins-input');
+  authSessionMins = parseInt(minsEl ? minsEl.value : 30) || 30;
+  if (authSessionMins < 1 || authSessionMins > 180) authSessionMins = 30;
+
+  const kwh   = 0.46 * authSessionMins / 60;
+  const cost  = kwh * 8;
+
+  document.getElementById('wallet-welcome').textContent = `Welcome, ${authUser}`;
+  document.getElementById('wallet-balance-display').textContent = `₹${WALLET_BALANCE.toFixed(2)}`;
+  document.getElementById('ws-dur').textContent   = `${authSessionMins} min`;
+  document.getElementById('ws-kwh').textContent   = `${kwh.toFixed(3)} kWh`;
+  document.getElementById('ws-total').textContent = `₹${cost.toFixed(2)}`;
+
+  // Minimum balance check
+  const warnEl = document.getElementById('wallet-warn');
+  const payBtn = document.getElementById('wallet-pay-btn');
+  if (WALLET_BALANCE < MIN_BALANCE) {
+    warnEl.style.background = 'var(--red-dim)';
+    warnEl.style.borderColor = 'var(--red-border)';
+    warnEl.style.color = 'var(--red)';
+    warnEl.innerHTML = `⛔ Insufficient balance! Minimum ₹${MIN_BALANCE.toFixed(2)} required.<br>Please recharge your wallet.`;
+    payBtn.disabled = true;
+  } else {
+    warnEl.style.background = '';
+    warnEl.style.borderColor = '';
+    warnEl.style.color = '';
+    warnEl.innerHTML = `⚠ Minimum balance required: <strong>₹${MIN_BALANCE.toFixed(2)}</strong><br>Your current balance is sufficient for this session.`;
+    payBtn.disabled = false;
+  }
+
+  showModal('modal-wallet');
+}
+
+function walletBack() {
+  // Go back to login (or just close — user stays logged in if they re-open)
+  openAuthLogin();
+}
+
+function walletProceed() {
+  // Open UPI PIN modal (reset UI state for repeat sessions)
+  const cost = 0.46 * authSessionMins / 60 * 8;
+  document.querySelector('#modal-upi .modal-title').textContent = 'Enter UPI PIN';
+  document.querySelector('#modal-upi .modal-sub').innerHTML =
+    `Authorise payment of <strong id="upi-amount">₹${cost.toFixed(2)}</strong><br>` +
+    `<span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--text3)">demo1234@evcharge</span>`;
+  const numpad = document.getElementById('upi-numpad');
+  numpad.style.opacity = '';
+  numpad.style.pointerEvents = '';
+  upiEnteredPin = '';
+  upiProcessing = false;
+  updateUpiDots();
+  document.getElementById('upi-err').textContent = '';
+  showModal('modal-upi');
+}
+
+// ── STEP 3: UPI PIN ──────────────────────────────────────────
+function upiKey(digit) {
+  if (upiProcessing) return;
+  if (upiEnteredPin.length >= 4) return;
+  upiEnteredPin += digit;
+  updateUpiDots();
+  document.getElementById('upi-err').textContent = '';
+  if (upiEnteredPin.length === 4) {
+    setTimeout(verifyUpiPin, 150); // slight delay so last dot lights up
+  }
+}
+
+function upiDel() {
+  if (upiProcessing) return;
+  upiEnteredPin = upiEnteredPin.slice(0, -1);
+  updateUpiDots();
+  document.getElementById('upi-err').textContent = '';
+}
+
+function upiBack() {
+  if (upiProcessing) return;
+  upiEnteredPin = '';
+  openWalletPortal();
+}
+
+function updateUpiDots() {
+  for (let i = 0; i < 4; i++) {
+    const dot = document.getElementById(`upi-d${i}`);
+    dot.classList.toggle('filled', i < upiEnteredPin.length);
+  }
+}
+
+function verifyUpiPin() {
+  if (upiEnteredPin !== DEMO_UPI_PIN) {
+    document.getElementById('upi-err').textContent = 'Wrong PIN. Try again.';
+    upiEnteredPin = '';
+    updateUpiDots();
+    // Shake animation
+    const box = document.querySelector('#modal-upi .modal-box');
+    box.style.animation = 'none';
+    void box.offsetWidth;
+    box.style.animation = 'upiShake .35s ease';
+    return;
+  }
+
+  // ✅ PIN correct — process payment
+  upiProcessing = true;
+  document.getElementById('upi-err').textContent = '';
+
+  // Show processing state briefly
+  const numpad = document.getElementById('upi-numpad');
+  numpad.style.opacity = '.35';
+  numpad.style.pointerEvents = 'none';
+  document.querySelector('#modal-upi .modal-title').textContent = 'Processing…';
+  document.querySelector('#modal-upi .modal-sub').innerHTML =
+    '<span style="color:var(--green)">✓ PIN verified</span><br>Initiating charging session…';
+
+  setTimeout(() => {
+    // All verified — close modals and start the actual charging flow
+    upiProcessing = false;
+    closeAllModals();
+    log(`Payment authorised · UPI: demo1234 · ₹${(0.46 * authSessionMins / 60 * 8).toFixed(2)} deducted`, 'ok');
+    log(`Session for user: ${authUser} · ${authSessionMins} min`, 'info');
+
+    // Now fire the real payment/charging command
+    startAuthorisedSession(authSessionMins);
+  }, 1600);
+}
+
+// ============================================================
+//  ONLINE PAYMENT  (server verifies the payment, then authorizes the Arduino)
+//  payMode 'razorpay' : real Razorpay Checkout (UPI / cards)
+//  payMode 'demo'     : your login + wallet + UPI PIN screens, then server demo authorization
+//  payMode 'legacy'   : old server with no payment API (original CMD_PAY behaviour)
+// ============================================================
+function apiBase() {
+  const host = window.location.hostname;
+  const isLocal = host === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(host);
+  return isLocal ? 'http://' + host + ':3000' : 'https://' + NGROK_HOST;
+}
+
+async function api(path, body) {
+  const res = await fetch(apiBase() + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', 'ngrok-skip-browser-warning': '1' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok || !data) throw new Error((data && data.error) || 'Server error (' + res.status + ')');
+  return data;
+}
+
+async function refreshPayMode() {
+  try {
+    const st = await api('/api/status');
+    payMode = st.mode === 'razorpay' ? 'razorpay' : 'demo';
+  } catch (e) {
+    payMode = 'legacy';
+  }
+  feed('** payments: ' + payMode);
+  if (payMode === 'razorpay') closeAllModals(); // no demo login needed for real payments
+}
+
+function setPaying(title, sub) {
+  pending = true;
+  const btn = document.querySelector('.btn-pay'); if (btn) btn.disabled = true;
+  showOnly(null);
+  const box = document.getElementById('demo-loading');
+  box.classList.remove('hidden');
+  const lines = box.querySelectorAll('div');
+  if (lines[1]) lines[1].textContent = title;
+  if (lines[2]) lines[2].textContent = sub || '';
+  setStatus('⏳', title, sub || '', 'pending', 'warn', '');
+}
+
+function payFail(msg) {
+  clearPending();
+  log('Payment problem: ' + msg, 'err');
+  if (vehiclePresent && !sessionActive) _origShowBooking();
+  setStatus('⚠', 'Payment problem', msg, 'failed', 'err', '');
+  alert(msg);
+}
+
+function loadRazorpay() {
+  return new Promise((resolve, reject) => {
+    if (window.Razorpay) return resolve();
+    const sc = document.createElement('script');
+    sc.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    sc.onload = resolve;
+    sc.onerror = () => reject(new Error('Could not load the payment window. Check your internet or turn off the ad blocker for this site.'));
+    document.head.appendChild(sc);
+  });
+}
+
+async function verifyPayment(payload) {
+  setPaying('Verifying payment…', 'Please wait, do not close this page');
+  try {
+    const r = await api('/api/verify', payload);
+    cardId = (r.demo ? 'Demo · ' : 'Online · ') + '₹' + (r.amount / 100).toFixed(2) + ' · ' + r.paymentId;
+    document.getElementById('card-num').textContent = r.paymentId;
+    log('Payment verified · ₹' + (r.amount / 100).toFixed(2) + ' · ' + r.paymentId, 'ok');
+    setPaying('Payment verified', 'Starting the charger…');
+    // The Arduino confirms with CHARGING_STARTED (handled in handleMsg).
+    clearTimeout(pendingTimeout);
+    pendingTimeout = setTimeout(() => {
+      if (pending && !sessionActive)
+        payFail('Payment verified but the charger did not start. Keep this payment ID for a refund: ' + r.paymentId);
+    }, 12000);
+  } catch (e) {
+    payFail(e.message);
+  }
+}
+
+async function startOnlinePayment(mins) {
+  if (pending || sessionActive || !vehiclePresent) return;
+  setPaying('Creating payment…', 'Contacting the station');
+  let order;
+  try {
+    order = await api('/api/order', { minutes: mins });
+  } catch (e) { return payFail(e.message); }
+
+  if (order.demo) {
+    setPaying('Processing payment…', 'Demo mode · no real money');
+    await new Promise(r => setTimeout(r, 900));
+    return verifyPayment({ orderId: order.orderId, demo: true });
+  }
+
+  try { await loadRazorpay(); } catch (e) { return payFail(e.message); }
+
+  let handled = false;
+  const rzp = new Razorpay({
+    key: order.keyId,
+    amount: order.amount,
+    currency: order.currency,
+    order_id: order.orderId,
+    name: 'EV Charge',
+    description: mins + ' min charging · Station 01',
+    theme: { color: '#30d158' },
+    handler: (resp) => {
+      handled = true;
+      verifyPayment({
+        orderId: resp.razorpay_order_id,
+        paymentId: resp.razorpay_payment_id,
+        signature: resp.razorpay_signature
+      });
+    },
+    modal: { ondismiss: () => { if (!handled) payFail('Payment cancelled'); } }
+  });
+  rzp.on('payment.failed', (r) => {
+    handled = true;
+    payFail((r && r.error && r.error.description) || 'Payment failed');
+  });
+  setPaying('Waiting for payment…', 'Complete it in the payment window');
+  rzp.open();
+}
+
+// Old behaviour, only used when the server has no payment API
+function legacyStart(mins) {
+  if (pending || sessionActive || !vehiclePresent) return;
+  pending = true;
+  document.querySelector('.btn-pay') && (document.querySelector('.btn-pay').disabled = true);
+  showOnly(null);
+  document.getElementById('demo-loading').classList.remove('hidden');
+  setStatus('⏳', 'Processing payment…', 'Preparing your session', 'pending', 'warn', '');
+  pendingTimeout = setTimeout(() => {
+    if (!pending || !vehiclePresent || sessionActive) return;
+    clearPending();
+    const sent = sendCmd('CMD_PAY:' + mins);
+    target = mins * 60; elapsed = 0; energy = 0; sessionActive = true;
+    hardwareConfirmed = false;
+    setStatus('⚡', `Charging · ${authUser}`,
+      sent ? 'Authorised · Command sent to Arduino' : 'Offline simulation',
+      'authorised', 'ok', 'charging');
+    setPips(3); showOnly('scr-charging'); startTimer();
+    cardId = `${authUser}@evcharge`;
+    document.getElementById('card-num').textContent = cardId;
+  }, 1200);
+}
+
+// Last step of your login → wallet → UPI PIN screens
+function startAuthorisedSession(mins) {
+  if (payMode === 'legacy') legacyStart(mins);
+  else startOnlinePayment(mins);
+}
+
+// ── When a vehicle is detected: demo/legacy show your login popup,
+//    real payments go straight to the booking screen.
+const _origShowBooking = showBooking;
+showBooking = function() {
+  _origShowBooking();
+  if (adminOn || sessionActive || payMode === 'razorpay') return;
+  if (!authUser) openAuthLogin();
+  else openWalletPortal();
+};
+
+// ── Booking screen "Pay online" button
+const _origDoPay = doPay;
+doPay = function() {
+  const m = parseInt(document.getElementById('mins-input').value, 10);
+  if (!Number.isInteger(m) || m < 1 || m > 180) { alert('Enter 1 to 180 minutes'); return; }
+  if (payMode === 'razorpay') { startOnlinePayment(m); return; }
+  if (!authUser) { openAuthLogin(); return; }
+  openWalletPortal();
+};
+
+// Add shake keyframe dynamically
+const _shakeStyle = document.createElement('style');
+_shakeStyle.textContent = `@keyframes upiShake {
+  0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)}
+  40%{transform:translateX(8px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)}
+}`;
+document.head.appendChild(_shakeStyle);
+
+connect();
+</script>
+</body>
+</html>
